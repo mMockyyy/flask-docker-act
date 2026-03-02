@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Flask App CRUD</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+</head>
+<body>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <h5>Register</h5>
+    <input type="text" id="regUsername" class="form-control mb-2" placeholder="Username">
+    <input type="password" id="regPassword" class="form-control mb-2" placeholder="Password">
+    <button class="btn btn-success" id="registerBtn">Register</button>
+
+    <hr>
+
+    <h5>Login</h5>
+    <input type="text" id="loginUsername" class="form-control mb-2" placeholder="Username">
+    <input type="password" id="loginPassword" class="form-control mb-2" placeholder="Password">
+    <button class="btn btn-primary" id="loginBtn">Login</button>
+  </div>
+</div>
+
+<script>
+    // Register
+    $("#registerBtn").click(function() {
+        $.ajax({
+            url: "/api/auth/register",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+                username: $("#regUsername").val(),
+                password: $("#regPassword").val()
+            }),
+            success: function(res) {
+                alert(res.message);
+            },
+            error: function(err) {
+                alert(err.responseJSON.error);
+            }
+        });
+    });
+
+    // Login
+    $("#loginBtn").click(function() {
+        $.ajax({
+            url: "/api/auth/login",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({
+                username: $("#loginUsername").val(),
+                password: $("#loginPassword").val()
+            }),
+            success: function(res) {
+                alert("Welcome " + res.username);
+            },
+            error: function(err) {
+                alert("Login failed");
+            }
+        });
+    });
+</script>
+
+<div class="container mt-5">
+    <h1 class="mb-4">Flask CRUD App</h1>
+
+    <!-- Status Message -->
+    <div id="status" class="mb-3"></div>
+
+    <!-- Create Item Form -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5>Add New Item</h5>
+            <form id="itemForm">
+                <div class="form-group">
+                    <input type="text" id="itemName" class="form-control" placeholder="Enter name" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Item</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Items List -->
+    <div class="card">
+        <div class="card-body">
+            <h5>Items</h5>
+            <ul id="itemList" class="list-group"></ul>
+        </div>
+    </div>
+</div>
+
+<script>
+
+$(document).ready(function() {
+
+    const API_URL = "/api/items";
+
+    // Load items when page loads
+    loadItems();
+
+    // Create Item
+    $("#itemForm").submit(function(e) {
+        e.preventDefault();
+
+        const name = $("#itemName").val();
+
+        $.ajax({
+            url: API_URL,
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify({ name: name }),
+            success: function() {
+                $("#itemName").val("");
+                showStatus("Item added successfully!", "success");
+                loadItems();
+            },
+            error: function() {
+                showStatus("Error adding item", "danger");
+            }
+        });
+    });
+
+    // Load Items
+    function loadItems() {
+        $.get(API_URL, function(data) {
+            $("#itemList").empty();
+
+            data.forEach(function(item) {
+                $("#itemList").append(`
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        ${item.name}
+                        <button class="btn btn-sm btn-danger delete-btn" data-id="${item._id}">
+                            Delete
+                        </button>
+                    </li>
+                `);
+            });
+        });
+    }
+
+    // Delete Item (event delegation)
+    $(document).on("click", ".delete-btn", function() {
+        const itemId = $(this).data("id");
+
+        $.ajax({
+            url: API_URL + "/" + itemId,
+            type: "DELETE",
+            success: function() {
+                showStatus("Item deleted!", "warning");
+                loadItems();
+            },
+            error: function() {
+                showStatus("Error deleting item", "danger");
+            }
+        });
+    });
+
+    // Status Message Helper
+    function showStatus(message, type) {
+        $("#status").html(`
+            <div class="alert alert-${type}" role="alert">
+                ${message}
+            </div>
+        `);
+
+        setTimeout(function() {
+            $("#status").html("");
+        }, 3000);
+    }
+
+});
+
+</script>
+
+</body>
+</html>

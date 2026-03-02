@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: flask-docker-lab
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/
+    envVars:
+      - key: MONGO_URI
+        sync: false
